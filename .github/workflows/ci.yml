@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scanner-python:
+    name: Python DLP Scanner
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/scanner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check scanner tests
+      - run: pytest -v
+
+  api-go:
+    name: Go API & CLI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Test API
+        working-directory: services/api
+        run: |
+          go mod tidy
+          go vet ./...
+          go test -race -v ./...
+          go build ./cmd/server
+      - name: Test & build CLI
+        working-directory: cli/vaultgate
+        run: |
+          go vet ./...
+          go test -race -v ./...
+          go build ./cmd/vaultgate
+
+  web-ts:
+    name: React TypeScript Web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
+
+  terraform:
+    name: Terraform Validate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.8"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  docker-builds:
+    name: Docker Build Check
+    runs-on: ubuntu-latest
+    needs: [scanner-python, api-go, web-ts]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config -q
+      - run: docker build -t vaultgate-scanner:ci services/scanner
+      - run: docker build -t vaultgate-api:ci services/api
+      - run: docker build -t vaultgate-web:ci web

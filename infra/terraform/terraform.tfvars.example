@@ -1,0 +1,5 @@
+aws_region           = "ap-northeast-1"
+environment          = "dev"
+project_prefix       = "vaultgate"
+allowed_cors_origins = ["https://vaultgate.example.com"]
+object_retention_days = 14

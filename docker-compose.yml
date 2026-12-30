@@ -1,0 +1,93 @@
+services:
+  localstack:
+    image: localstack/localstack:3.8
+    container_name: vaultgate-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3,dynamodb,sqs
+      - AWS_DEFAULT_REGION=ap-northeast-1
+      - DEBUG=0
+      - S3_BUCKET=vaultgate-uploads
+      - DYNAMODB_SHARES_TABLE=vaultgate_shares
+      - DYNAMODB_AUDIT_TABLE=vaultgate_audit_logs
+    volumes:
+      - ./infra/localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+      - localstack-data:/var/lib/localstack
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ./services/api
+      dockerfile: Dockerfile
+    container_name: vaultgate-api
+    depends_on:
+      localstack:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - ENV=development
+      - LOG_LEVEL=info
+      - JWT_SECRET=${JWT_SECRET:-vaultgate-dev-secret-change-in-production-32bytes}
+      - DEV_LOGIN_ENABLED=true
+      - OIDC_ISSUER_URL=${OIDC_ISSUER_URL:-}
+      - OIDC_CLIENT_ID=${OIDC_CLIENT_ID:-}
+      - OIDC_CLIENT_SECRET=${OIDC_CLIENT_SECRET:-}
+      - OIDC_REDIRECT_URL=${OIDC_REDIRECT_URL:-http://localhost:8080/api/v1/auth/oidc/callback}
+      - AWS_REGION=ap-northeast-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_PUBLIC_ENDPOINT_URL=http://localhost:4566
+      - S3_BUCKET=vaultgate-uploads
+      - DYNAMODB_SHARES_TABLE=vaultgate_shares
+      - DYNAMODB_AUDIT_TABLE=vaultgate_audit_logs
+      - SQS_SCAN_QUEUE_URL=http://localstack:4566/000000000000/vaultgate-scan-jobs
+      - CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  scanner:
+    build:
+      context: ./services/scanner
+      dockerfile: Dockerfile
+    container_name: vaultgate-scanner
+    depends_on:
+      localstack:
+        condition: service_healthy
+    environment:
+      - AWS_REGION=ap-northeast-1
+      - AWS_DEFAULT_REGION=ap-northeast-1
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - S3_BUCKET=vaultgate-uploads
+      - DYNAMODB_SHARES_TABLE=vaultgate_shares
+      - DYNAMODB_AUDIT_TABLE=vaultgate_audit_logs
+      - SQS_SCAN_QUEUE_URL=http://localstack:4566/000000000000/vaultgate-scan-jobs
+      - MAX_SCAN_BYTES=10485760
+      - LOG_LEVEL=INFO
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8080
+    container_name: vaultgate-web
+    depends_on:
+      - api
+    ports:
+      - "5173:80"
+
+volumes:
+  localstack-data:

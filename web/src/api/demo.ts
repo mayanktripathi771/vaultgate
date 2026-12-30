@@ -1,0 +1,166 @@
+import type { AuditEvent, Principal, Share } from "../types";
+
+export const DEMO_USER: Principal = {
+  sub: "usr_demo_preview",
+  email: "intern@vaultgate.dev",
+  name: "Demo Reviewer",
+  role: "member",
+};
+
+const now = () => Math.floor(Date.now() / 1000);
+
+export const DEMO_SHARES: Share[] = [
+  {
+    share_id: "vg_9a4c2f10",
+    owner_id: DEMO_USER.sub,
+    file_name: "staging-api.env",
+    content_type: "text/plain",
+    size_bytes: 1842,
+    s3_key: "uploads/vg_9a4c2f10/staging-api.env",
+    status: "QUARANTINED",
+    policy: { max_downloads: 1, dlp_action: "block" },
+    download_count: 0,
+    has_password: true,
+    created_at: new Date(Date.now() - 18 * 60_000).toISOString(),
+    scanned_at: new Date(Date.now() - 17 * 60_000).toISOString(),
+    expires_at: now() + 86_400,
+    dlp_summary: {
+      highest_severity: "CRITICAL",
+      total_findings: 2,
+      truncated: false,
+      binary_skipped: false,
+      findings: [
+        {
+          rule_id: "AWS_ACCESS_KEY",
+          title: "AWS Access Key ID",
+          severity: "CRITICAL",
+          line_number: 4,
+          snippet: "AKIA****MPLE",
+        },
+        {
+          rule_id: "HIGH_ENTROPY_SECRET",
+          title: "High-entropy value assigned to 'api_key'",
+          severity: "HIGH",
+          line_number: 9,
+          snippet: "k9****sD",
+          entropy: 4.52,
+        },
+      ],
+    },
+  },
+  {
+    share_id: "vg_4e8d1b72",
+    owner_id: DEMO_USER.sub,
+    file_name: "q4-incident-postmortem.md",
+    content_type: "text/markdown",
+    size_bytes: 14_320,
+    s3_key: "uploads/vg_4e8d1b72/q4-incident-postmortem.md",
+    status: "READY",
+    policy: { max_downloads: 5, dlp_action: "block" },
+    download_count: 2,
+    has_password: true,
+    created_at: new Date(Date.now() - 95 * 60_000).toISOString(),
+    scanned_at: new Date(Date.now() - 94 * 60_000).toISOString(),
+    expires_at: now() + 2 * 86_400,
+    dlp_summary: {
+      highest_severity: "LOW",
+      total_findings: 1,
+      truncated: false,
+      binary_skipped: false,
+      findings: [
+        {
+          rule_id: "EMAIL_ADDRESS",
+          title: "Email address (PII)",
+          severity: "LOW",
+          line_number: 17,
+          snippet: "o***@example.jp",
+        },
+      ],
+    },
+  },
+  {
+    share_id: "vg_7c20aa31",
+    owner_id: DEMO_USER.sub,
+    file_name: "architecture-diagram.png",
+    content_type: "image/png",
+    size_bytes: 412_900,
+    s3_key: "uploads/vg_7c20aa31/architecture-diagram.png",
+    status: "READY",
+    policy: { max_downloads: 0, dlp_action: "block" },
+    download_count: 7,
+    has_password: false,
+    created_at: new Date(Date.now() - 6 * 3600_000).toISOString(),
+    scanned_at: new Date(Date.now() - 6 * 3600_000 + 8_000).toISOString(),
+    expires_at: now() + 6 * 86_400,
+    dlp_summary: {
+      highest_severity: "NONE",
+      total_findings: 0,
+      truncated: false,
+      binary_skipped: true,
+      findings: [],
+    },
+  },
+];
+
+export const DEMO_AUDITS: Record<string, AuditEvent[]> = {
+  vg_9a4c2f10: [
+    {
+      share_id: "vg_9a4c2f10",
+      event_id: "ev003",
+      event_type: "DOWNLOAD_DENIED",
+      actor: "public:7d2a9f10",
+      outcome: "BLOCKED",
+      details: "share quarantined by DLP policy",
+      timestamp: new Date(Date.now() - 10 * 60_000).toISOString(),
+    },
+    {
+      share_id: "vg_9a4c2f10",
+      event_id: "ev002",
+      event_type: "SCAN_QUARANTINED",
+      actor: "system:dlp-scanner",
+      outcome: "BLOCKED",
+      details: "severity=CRITICAL findings=2 binary_skipped=false",
+      timestamp: new Date(Date.now() - 17 * 60_000).toISOString(),
+    },
+    {
+      share_id: "vg_9a4c2f10",
+      event_id: "ev001",
+      event_type: "SHARE_CREATED",
+      actor: DEMO_USER.sub,
+      outcome: "OK",
+      details: "file=staging-api.env max_downloads=1 dlp_action=block",
+      timestamp: new Date(Date.now() - 18 * 60_000).toISOString(),
+    },
+  ],
+  vg_4e8d1b72: [
+    {
+      share_id: "vg_4e8d1b72",
+      event_id: "ev102",
+      event_type: "DOWNLOAD_GRANTED",
+      actor: "public:c11e8b04",
+      outcome: "OK",
+      details: "download_count=2",
+      timestamp: new Date(Date.now() - 25 * 60_000).toISOString(),
+    },
+    {
+      share_id: "vg_4e8d1b72",
+      event_id: "ev101",
+      event_type: "SCAN_COMPLETED",
+      actor: "system:dlp-scanner",
+      outcome: "CLEAN",
+      details: "severity=LOW findings=1 binary_skipped=false",
+      timestamp: new Date(Date.now() - 94 * 60_000).toISOString(),
+    },
+  ],
+  vg_7c20aa31: [
+    {
+      share_id: "vg_7c20aa31",
+      event_id: "ev201",
+      event_type: "SCAN_COMPLETED",
+      actor: "system:dlp-scanner",
+      outcome: "CLEAN",
+      details: "severity=NONE findings=0 binary_skipped=true",
+      timestamp: new Date(Date.now() - 6 * 3600_000 + 8_000).toISOString(),
+    },
+  ],
+};

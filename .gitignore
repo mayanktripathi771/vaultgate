@@ -1,0 +1,38 @@
+# Environment & secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Go
+services/api/bin/
+cli/vaultgate/bin/
+*.test
+*.out
+coverage.out
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
+.ruff_cache/
+
+# Node / Web
+web/node_modules/
+web/dist/
+*.log
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
